@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bot Vérification B2B — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #0a0e1a;
+    --surface:  #111827;
+    --border:   #1f2d44;
+    --gold:     #f59e0b;
+    --gold2:    #fbbf24;
+    --text:     #e2e8f0;
+    --muted:    #64748b;
+    --green:    #22c55e;
+    --red:      #ef4444;
+    --yellow:   #f59e0b;
+    --blue:     #3b82f6;
+    --radius:   12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grille de fond */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.3;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    z-index: 1;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: -.02em;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--gold), #d97706);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+  }
+
+  .badge {
+    font-family: 'DM Mono', monospace;
+    font-size: .65rem;
+    padding: .2rem .6rem;
+    border-radius: 999px;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    letter-spacing: .05em;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    text-align: center;
+    padding: 3rem 2rem 2rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero h1 {
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 800;
+    letter-spacing: -.04em;
+    line-height: 1.1;
+  }
+
+  .hero h1 span {
+    background: linear-gradient(90deg, var(--gold), var(--gold2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hero p {
+    margin-top: .75rem;
+    color: var(--muted);
+    font-size: 1rem;
+    max-width: 500px;
+    margin-inline: auto;
+  }
+
+  /* ── UPLOAD ZONE ── */
+  .upload-section {
+    max-width: 600px;
+    margin: 2rem auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 3rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all .3s;
+    background: var(--surface);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .drop-zone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(245,158,11,.05) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity .3s;
+  }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--gold);
+    transform: translateY(-2px);
+  }
+
+  .drop-zone:hover::before { opacity: 1; }
+
+  .drop-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+
+  .drop-zone h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: .4rem;
+  }
+
+  .drop-zone p { color: var(--muted); font-size: .85rem; }
+
+  #fileInput { display: none; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .7rem 1.5rem;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: .9rem;
+    cursor: pointer;
+    transition: all .2s;
+    border: none;
+  }
+
+  .btn-gold {
+    background: linear-gradient(135deg, var(--gold), #d97706);
+    color: #000;
+  }
+
+  .btn-gold:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(245,158,11,.3); }
+
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: .8rem;
+  }
+
+  .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+
+  .actions { display: flex; gap: .75rem; justify-content: center; margin-top: 1.5rem; flex-wrap: wrap; }
+
+  /* ── PROGRESS ── */
+  #progressSection {
+    display: none;
+    max-width: 700px;
+    margin: 0 auto 2rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .progress-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+  }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  .progress-title { font-weight: 700; font-size: 1rem; }
+
+  .progress-count {
+    font-family: 'DM Mono', monospace;
+    font-size: .85rem;
+    color: var(--gold);
+  }
+
+  .progress-bar-wrap {
+    height: 6px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--gold2));
+    border-radius: 999px;
+    width: 0%;
+    transition: width .4s ease;
+  }
+
+  .current-item {
+    margin-top: .75rem;
+    font-size: .8rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── STATS ── */
+  #statsSection {
+    display: none;
+    position: relative;
+    z-index: 1;
+    margin-bottom: 2rem;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp .5s ease both;
+  }
+
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+  }
+
+  .stat-card.total::after  { background: var(--blue); }
+  .stat-card.fiable::after { background: var(--green); }
+  .stat-card.alerte::after { background: var(--yellow); }
+  .stat-card.erreur::after { background: var(--red); }
+
+  .stat-num {
+    font-size: 2.2rem;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: .25rem;
+  }
+
+  .stat-card.fiable .stat-num { color: var(--green); }
+  .stat-card.alerte .stat-num { color: var(--yellow); }
+  .stat-card.erreur .stat-num { color: var(--red); }
+  .stat-card.total  .stat-num { color: var(--blue); }
+
+  .stat-label { font-size: .8rem; color: var(--muted); font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+
+  /* ── TABLE ── */
+  #tableSection {
+    display: none;
+    position: relative;
+    z-index: 1;
+    margin-bottom: 3rem;
+  }
+
+  .section-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .82rem;
+  }
+
+  thead th {
+    background: #0f172a;
+    padding: .9rem 1rem;
+    text-align: left;
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-top: 1px solid var(--border);
+    transition: background .15s;
+    animation: fadeIn .3s ease both;
+  }
+
+  tbody tr:hover { background: rgba(255,255,255,.02); }
+
+  td {
+    padding: .8rem 1rem;
+    vertical-align: middle;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .2rem .6rem;
+    border-radius: 999px;
+    font-size: .72rem;
+    font-weight: 700;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .tag-ok      { background: rgba(34,197,94,.15);  color: var(--green); }
+  .tag-warn    { background: rgba(245,158,11,.15); color: var(--yellow); }
+  .tag-err     { background: rgba(239,68,68,.15);  color: var(--red); }
+  .tag-missing { background: rgba(100,116,139,.15);color: var(--muted); }
+
+  .score-bar {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 120px;
+  }
+
+  .score-track {
+    flex: 1;
+    height: 5px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .score-fill {
+    height: 100%;
+    border-radius: 999px;
+  }
+
+  .score-num {
+    font-family: 'DM Mono', monospace;
+    font-size: .75rem;
+    color: var(--muted);
+    min-width: 30px;
+  }
+
+  /* ── EXPORT BTN ── */
+  #exportBtn {
+    display: none;
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    z-index: 100;
+    box-shadow: 0 8px 30px rgba(245,158,11,.4);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 8px 30px rgba(245,158,11,.4); }
+    50%       { box-shadow: 0 8px 40px rgba(245,158,11,.7); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  /* ── SPINNER ── */
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid var(--border);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin .6s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    color: var(--muted);
+    font-size: .75rem;
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🤖</div>
+    <span>B2B Verifier</span>
+  </div>
+  <span class="badge">v1.0 PRO</span>
+</header>
+
+<div class="container">
+
+  <!-- HERO -->
+  <div class="hero">
+    <h1>Vérification automatique<br>de listes <span>B2B</span></h1>
+    <p>Uploadez votre liste Excel — le bot vérifie chaque entrée en temps réel et génère un rapport coloré.</p>
+  </div>
+
+  <!-- UPLOAD -->
+  <div class="upload-section" id="uploadSection">
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <div class="drop-icon">📂</div>
+      <h3>Déposez votre fichier Excel ici</h3>
+      <p>Colonnes attendues : Nom société · SIRET · Adresse · Site web · Email public</p>
+      <br>
+      <div class="badge" style="display:inline-block;margin-top:.5rem">.xlsx · .xls</div>
+    </div>
+    <input type="file" id="fileInput" accept=".xlsx,.xls">
+    <div class="actions">
+      <button class="btn btn-gold" onclick="document.getElementById('fileInput').click()">
+        📁 Choisir un fichier
+      </button>
+      <a href="/demo" class="btn btn-outline">⬇️ Télécharger la démo</a>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div id="progressSection">
+    <div class="progress-card">
+      <div class="progress-header">
+        <span class="progress-title">
+          <span class="spinner"></span>&nbsp; Vérification en cours…
+        </span>
+        <span class="progress-count" id="progressCount">0 / 0</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="progressFill"></div>
+      </div>
+      <div class="current-item" id="currentItem">Initialisation…</div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div id="statsSection">
+    <div class="stats-grid">
+      <div class="stat-card total">
+        <div class="stat-num" id="statTotal">0</div>
+        <div class="stat-label">Total analysé</div>
+      </div>
+      <div class="stat-card fiable">
+        <div class="stat-num" id="statFiable">0</div>
+        <div class="stat-label">✅ Fiables</div>
+      </div>
+      <div class="stat-card alerte">
+        <div class="stat-num" id="statAlerte">0</div>
+        <div class="stat-label">⚠️ À vérifier</div>
+      </div>
+      <div class="stat-card erreur">
+        <div class="stat-num" id="statErreur">0</div>
+        <div class="stat-label">❌ Non fiables</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div id="tableSection">
+    <div class="section-title">📋 Résultats détaillés</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Société</th>
+            <th>Site Web</th>
+            <th>Statut Site</th>
+            <th>Email</th>
+            <th>Cohérence Email</th>
+            <th>Fiabilité</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<!-- BOUTON EXPORT FLOTTANT -->
+<button class="btn btn-gold" id="exportBtn">
+  ⬇️ Télécharger le rapport Excel
+</button>
+
+<footer>
+  Bot Vérification B2B — Développé par Andry Serafima Randriamahatohana &nbsp;·&nbsp; 2026
+</footer>
+
+<script>
+let sessionId = null;
+let rowCount  = 0;
+let stats     = { fiable: 0, alerte: 0, erreur: 0 };
+
+// ── DRAG & DROP ────────────────────────────────
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f) uploadFile(f);
+});
+
+document.getElementById('fileInput').addEventListener('change', e => {
+  if (e.target.files[0]) uploadFile(e.target.files[0]);
+});
+
+// ── UPLOAD ────────────────────────────────────
+function uploadFile(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  fetch('/upload', { method: 'POST', body: formData })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) { alert(data.error); return; }
+      sessionId = data.session_id;
+      document.getElementById('uploadSection').style.display = 'none';
+      document.getElementById('progressSection').style.display = 'block';
+      document.getElementById('tableSection').style.display = 'block';
+      startStream(sessionId);
+    });
+}
+
+// ── SSE ───────────────────────────────────────
+function startStream(sid) {
+  const es = new EventSource(`/stream/${sid}`);
+  es.onmessage = e => {
+    const msg = JSON.parse(e.data);
+
+    if (msg.type === 'start') {
+      document.getElementById('progressCount').textContent = `0 / ${msg.total}`;
+    }
+
+    if (msg.type === 'row') {
+      updateProgress(msg.index, msg.total, msg.data.nom, msg.pct);
+      appendRow(msg.index, msg.data);
+      updateStats(msg.data.score_label);
+    }
+
+    if (msg.type === 'done') {
+      es.close();
+      finalize(msg.stats, sid);
+    }
+
+    if (msg.type === 'error') {
+      es.close();
+      alert('Erreur : ' + msg.message);
+    }
+  };
+}
+
+// ── PROGRESS ─────────────────────────────────
+function updateProgress(idx, total, nom, pct) {
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressCount').textContent = `${idx} / ${total}`;
+  document.getElementById('currentItem').textContent = `→ Vérification : ${nom}`;
+}
+
+// ── APPEND ROW ────────────────────────────────
+function appendRow(idx, d) {
+  const tbody = document.getElementById('tableBody');
+  const tr = document.createElement('tr');
+  tr.style.animationDelay = '0ms';
+
+  const tagSite  = tagHtml(d.site_statut);
+  const tagEmail = tagHtml(d.email_statut);
+  const scoreHtml = `
+    <div class="score-bar">
+      <div class="score-track">
+        <div class="score-fill" style="width:${d.score_pct}%;background:${d.score_couleur}"></div>
+      </div>
+      <span class="score-num">${d.score_pct}%</span>
+    </div>`;
+
+  tr.innerHTML = `
+    <td style="color:var(--muted);font-family:'DM Mono',monospace">${idx}</td>
+    <td style="font-weight:700">${d.nom}</td>
+    <td style="font-family:'DM Mono',monospace;font-size:.75rem;color:var(--muted)">${d.site || '-'}</td>
+    <td>${tagSite}</td>
+    <td style="font-size:.75rem;color:var(--muted)">${d.email || '-'}</td>
+    <td>${tagEmail} <span style="font-size:.72rem;color:var(--muted)">${d.email_detail}</span></td>
+    <td>${scoreHtml}</td>`;
+  tbody.appendChild(tr);
+}
+
+function tagHtml(statut) {
+  const map = {
+    'OK':       ['tag-ok',  '✓ OK'],
+    'ATTENTION':['tag-warn','⚠ Attention'],
+    'ERREUR':   ['tag-err', '✗ Erreur'],
+    'MANQUANT': ['tag-missing','— Manquant'],
+  };
+  const [cls, label] = map[statut] || ['tag-missing', statut];
+  return `<span class="tag ${cls}">${label}</span>`;
+}
+
+// ── STATS ─────────────────────────────────────
+function updateStats(label) {
+  document.getElementById('statsSection').style.display = 'block';
+  rowCount++;
+  if (label === 'FIABLE')      stats.fiable++;
+  else if (label === 'NON FIABLE') stats.erreur++;
+  else stats.alerte++;
+  document.getElementById('statTotal').textContent  = rowCount;
+  document.getElementById('statFiable').textContent = stats.fiable;
+  document.getElementById('statAlerte').textContent = stats.alerte;
+  document.getElementById('statErreur').textContent = stats.erreur;
+}
+
+// ── FINALISATION ──────────────────────────────
+function finalize(s, sid) {
+  document.getElementById('progressSection').style.display = 'none';
+  const btn = document.getElementById('exportBtn');
+  btn.style.display = 'inline-flex';
+  btn.onclick = () => window.location = `/export/${sid}`;
+}
+</script>
+</body>
+</html>
